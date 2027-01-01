@@ -69,7 +69,7 @@ Hosting cost is a design constraint. On Netlify's credit-based plans, production
 - Publishing in Sanity purges cache tags. It does not trigger a new deploy.
 - Static assets never go through a function, and images come from the Sanity CDN.
 - Commits that do not change the site do not deploy.
-- Development happens on branches; only `main` deploys to production.
+- Development happens on `dev`; `main` receives only approved changes and deploys to production.
 
 ## Visual editing
 
