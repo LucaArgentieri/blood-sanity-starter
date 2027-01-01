@@ -1,0 +1,7 @@
+[build]
+  command = "sh adapters/netlify/build.sh"
+  publish = "dist"
+
+[functions]
+  directory = "adapters/netlify/functions"
+  included_files = ["build/spike.wasm"]

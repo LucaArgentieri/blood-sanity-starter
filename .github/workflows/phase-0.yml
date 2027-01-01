@@ -2,7 +2,7 @@ name: Phase 0 spike
 
 on:
   push:
-    paths: ['spike/**', '.github/workflows/phase-0.yml']
+    paths: ['spike/**', 'adapters/**', 'netlify.toml', '.github/workflows/phase-0.yml']
   workflow_dispatch:
 
 permissions:
@@ -34,3 +34,13 @@ jobs:
       - name: Call the module from JavaScript
         working-directory: spike
         run: node run.mjs spike.wasm
+      - name: Run the Netlify build and function
+        run: |
+          sh adapters/netlify/build.sh
+          node --input-type=module -e "
+            const { default: handler } = await import('./adapters/netlify/functions/spike.mjs')
+            const response = await handler(new Request('https://example.com/spike'))
+            const body = await response.text()
+            console.log(response.status, response.headers.get('server-timing'), body)
+            if (body !== '<h1>Hello from Blood</h1>') process.exit(1)
+          "
