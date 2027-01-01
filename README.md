@@ -2,7 +2,7 @@
 
 A template for generating websites with a frontend written in [Blood](https://github.com/anomalyco/blood) and content managed in [Sanity](https://www.sanity.io/). It deploys to Netlify by default and is designed to work with other providers.
 
-> **Status: experimental.** Only a feasibility spike exists so far (`spike/`). The architecture below is still to be verified on a provider. Roadmap and progress are tracked in [issue #1](https://github.com/LucaArgentieri/blood-sanity-starter/issues/1).
+> **Status: experimental.** The skeleton works: a Blood site with placeholder pages, running on Netlify functions. Sanity content, caching and preview are not implemented yet. Roadmap and progress are tracked in [issue #1](https://github.com/LucaArgentieri/blood-sanity-starter/issues/1).
 
 ## Why
 
@@ -85,30 +85,48 @@ The Studio side already exists in sanity-starter. Still to verify: that the invi
 
 Public visitors get no overlay script and no stega.
 
-## Planned structure
+## Structure
 
 ```
-web/                  Blood package (queries, types, templates, routing)
+web/                  Blood package: contract, routing, templates, tests
+adapters/shared/      runs the Blood module, used by every adapter
 adapters/netlify/     default adapter
-adapters/vercel/      later
-adapters/cloudflare/  later
-studio/               Sanity Studio, cloned from sanity-starter
-netlify.toml
+scripts/              build, local server, Studio setup
+test/                 adapter tests
+studio/               Sanity Studio, added per project
 ```
 
-The Studio is added as in nuxt-starter:
+## Getting started
+
+Needs [Blood](https://blood-lang.org) 0.0.30, `clang`, `wasm-ld` and Node.
 
 ```bash
-git clone https://github.com/display-design-studio/sanity-starter.git studio
-rm -rf studio/.git
+node scripts/dev.mjs      # build and serve on http://localhost:3000
+sh scripts/add-studio.sh  # add the Studio from sanity-starter
 ```
+
+The Studio is copied without its git history, so the original repository is never touched. Restart `dev.mjs` after changing Blood code.
+
+## Provider contract
+
+Blood exports one function: JSON in, JSON out (`web/contract.blood`).
+
+| Request | Response |
+|---|---|
+| `path` | `status` |
+| `preview` | `content_type` |
+| | `body` |
+| | `cache`: `public` or `no-store` |
+| | `tags`: cache tags, for example `collection:home` |
+
+For now the adapters send `no-store` for every response; `cache` and `tags` are mapped to provider headers together with the purge webhook.
 
 ## Verified so far
 
-With Blood 0.0.30 on GitHub Actions (Ubuntu 24.04), see `spike/`:
+With Blood 0.0.30 on GitHub Actions (Ubuntu 24.04):
 
-- the compiler installs, checks and runs a program using the `html` package;
-- it builds a WebAssembly module of about 107 KB with no imports;
+- the compiler installs, and checks and tests a package using `html`;
+- it builds a WebAssembly module of with no imports (about 107 KB in the first spike);
 - Node calls it with JSON in and HTML out, with escaping applied;
 - zero-width characters like those used by stega survive the round trip.
 
