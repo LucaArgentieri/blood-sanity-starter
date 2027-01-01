@@ -1,88 +1,116 @@
 # Blood Sanity Starter
 
-Template per generare siti con frontend scritto in [Blood](https://github.com/anomalyco/blood) e contenuti gestiti da [Sanity](https://www.sanity.io/), pubblicati su Netlify.
+A template for generating websites with a frontend written in [Blood](https://github.com/anomalyco/blood) and content managed in [Sanity](https://www.sanity.io/). It deploys to Netlify by default and is designed to work with other providers.
 
-> **Stato: sperimentale, in fase di studio.** Il repo contiene solo questo documento: l'architettura qui sotto è un'ipotesi da verificare. La roadmap e i progressi sono nelle [issue](https://github.com/LucaArgentieri/blood-sanity-starter/issues).
+> **Status: experimental.** This repository only contains this document so far. The architecture below is a hypothesis to be verified. Roadmap and progress are tracked in [issue #1](https://github.com/LucaArgentieri/blood-sanity-starter/issues/1).
 
-## Perché
+## Why
 
-Oggi parto da due template:
+Today I start from two templates:
 
-- [nuxt-starter](https://github.com/display-design-studio/nuxt-starter): frontend Nuxt 4, cache CDN a tag, i18n, SEO, preview di Sanity, deploy su Netlify.
-- [sanity-starter](https://github.com/display-design-studio/sanity-starter): Sanity Studio con utilità di localizzazione, presentation tool e tipi generati. Lo clono dentro il primo, in `studio/`.
+- [nuxt-starter](https://github.com/display-design-studio/nuxt-starter): Nuxt 4 frontend, tag-based CDN caching, i18n, SEO, Sanity preview, deployed on Netlify.
+- [sanity-starter](https://github.com/display-design-studio/sanity-starter): Sanity Studio with localization utilities, Presentation tool and generated types. I clone it into the first one, as `studio/`.
 
-Voglio lo stesso modo di lavorare (un monorepo con CMS e frontend) con Blood al posto di Nuxt, e capire se ha senso.
+I want the same way of working (one monorepo with CMS and frontend) with Blood instead of Nuxt, and to find out whether it makes sense. nuxt-starter is the reference, not a specification to copy line by line.
 
-## Obiettivi
+## Goals
 
-Lo starter deve arrivare a offrire, come quello Nuxt:
-
-| Funzione | Come la fa nuxt-starter | Ipotesi con Blood |
+| Feature | In nuxt-starter | Planned with Blood |
 |---|---|---|
-| Rendering | SSR con ISR | Blood compilato in WebAssembly, chiamato da una Netlify Function |
-| Dati | `@nuxtjs/sanity` e GROQ tipizzato | Query GROQ e decodifica JSON in `struct` Blood |
-| Cache CDN | Header Netlify e tag `doc:` / `collection:` | Stesso schema di tag e header |
-| Invalidazione | Webhook Sanity firmato | Stesso webhook |
-| Preview | Cookie di sessione, bozze, `no-store` | Stesso flusso |
-| Visual editing | Overlay con stega | Da valutare: dipende dalle librerie JavaScript di Sanity |
-| i18n | `@nuxtjs/i18n` (`en`, `it`) | Routing per lingua scritto in Blood |
-| SEO | `@nuxtjs/seo` | Meta, sitemap e robots scritti in Blood |
-| Testo ricco | Portable Text | Da scrivere: un renderer Portable Text → HTML |
+| Rendering | SSR with ISR | Blood compiled to WebAssembly, called by a serverless function |
+| Data | `@nuxtjs/sanity`, typed GROQ | GROQ queries, JSON decoded into Blood `struct`s |
+| CDN cache | Netlify headers, `doc:` / `collection:` tags | Same tags, headers set by the provider adapter |
+| Invalidation | Signed Sanity webhook | Same webhook |
+| Preview | Session cookie, drafts, `no-store` | Same flow |
+| Visual editing | Stega and click-to-edit overlay | Same Sanity libraries, used from JavaScript |
+| i18n | `@nuxtjs/i18n` (`en`, `it`) | Locale routing written in Blood |
+| SEO | `@nuxtjs/seo` | Meta, sitemap and robots written in Blood |
+| Rich text | Portable Text | Portable Text to HTML renderer, to be written |
+| Hosting | Netlify | Netlify first, other providers through adapters |
 
-## Architettura proposta
-
-```
-Visitatore
-   │
-   ▼
-CDN Netlify ── cache hit ──▶ risposta
-   │ miss
-   ▼
-Netlify Function (JavaScript, sottile)
-   ├─ legge da Sanity (fetch)
-   ├─ passa il JSON a Blood (WASM)
-   │        └─ decodifica, routing, template ──▶ HTML + tag di cache
-   └─ imposta gli header e risponde
-
-Sanity ── webhook ──▶ Function di revalidate ──▶ purge dei tag
-```
-
-La regola: **JavaScript fa solo input e output** (rete, header, cookie, purge), **Blood fa tutta la logica** (dati, routing, HTML).
-
-Netlify Functions non esegue Blood direttamente, per questo serve lo strato JavaScript. "Zero dipendenze" quindi non è un obiettivo di questo starter: Sanity Studio è comunque un progetto React.
-
-## Struttura prevista
+## Proposed architecture
 
 ```
-web/                  pacchetto Blood (query, tipi, template, routing)
-netlify/functions/    adattatore JavaScript
-studio/               Sanity Studio, clonato da sanity-starter
+Visitor
+   |
+   v
+Provider CDN -- cache hit --> response
+   | miss
+   v
+Provider adapter (thin JavaScript)
+   |- reads from Sanity
+   |- passes the JSON to Blood (WASM)
+   |      `- decoding, routing, templates --> status, HTML, cache tags
+   `- translates the result into provider headers and responds
+
+Sanity -- webhook --> revalidate function --> purge by tag
+```
+
+The rule: **JavaScript only does input and output** (network, headers, cookies, purge), **Blood does all the logic** (data, routing, HTML).
+
+## Provider agnostic
+
+Blood never knows where it is running. It returns a neutral result (status, body, cache policy, cache tags) and an adapter translates it.
+
+An adapter is responsible for:
+
+- running the WASM module on the provider's runtime;
+- mapping the cache policy and tags to the provider's headers;
+- purging by tag;
+- reading environment variables and cookies.
+
+Netlify is the default and the first adapter. Vercel and Cloudflare come next, selected with an environment variable, similar to `NUXT_CACHE_PROVIDER` in nuxt-starter. A provider counts as supported only once it has been verified on a real deployment.
+
+## Visual editing
+
+It needs three pieces:
+
+| Piece | Where it runs | Role |
+|---|---|---|
+| Presentation tool (`sanity`) | Studio | Shows the site in an iframe and opens the matching field |
+| Stega (`@sanity/client`) | Adapter, preview only | Hides the source of each value inside the string |
+| Overlay (`@sanity/visual-editing`) | Browser, preview only | Makes the values clickable |
+
+The Studio side already exists in sanity-starter. Still to verify: that the invisible stega characters survive JSON decoding and HTML rendering in Blood, and that values used for logic (slugs, enums) are cleaned first.
+
+Public visitors get no overlay script and no stega.
+
+## Planned structure
+
+```
+web/                  Blood package (queries, types, templates, routing)
+adapters/netlify/     default adapter
+adapters/vercel/      later
+adapters/cloudflare/  later
+studio/               Sanity Studio, cloned from sanity-starter
 netlify.toml
 ```
 
-Lo Studio si aggiunge come in nuxt-starter:
+The Studio is added as in nuxt-starter:
 
 ```bash
 git clone https://github.com/display-design-studio/sanity-starter.git studio
 rm -rf studio/.git
 ```
 
-## Rischi noti
+## Known risks
 
-- Blood è in "early pre-alpha": nessuna compatibilità garantita prima della 1.0. La versione del compilatore va fissata.
-- Compilatore disponibile per macOS 15+ su Apple Silicon e Linux (x86-64, arm64). Windows è sperimentale.
-- Non è verificato che Blood si possa installare nell'ambiente di build di Netlify. L'alternativa è compilare in GitHub Actions.
-- Non è verificato che un modulo WASM prodotto da Blood funzioni bene in una Netlify Function (dimensione, avvio a freddo, passaggio dei dati).
-- Mancano gli equivalenti pronti di molti moduli Nuxt: vanno scritti e mantenuti.
+- Blood is "early pre-alpha": no compatibility guarantees before 1.0. The compiler version must be pinned.
+- The compiler is available for macOS 15+ on Apple Silicon and Linux (x86-64, arm64). Windows is experimental.
+- Not verified: installing Blood in a provider's build environment. The alternative is building in GitHub Actions.
+- Not verified: running a Blood WASM module in each provider's functions (size, cold start, data passing).
+- Many Nuxt modules have no ready-made equivalent: they have to be written and maintained.
 
-## Quando ha senso continuare
+"Zero dependencies" is not a goal: Sanity Studio is a React project, and the adapters and visual editing use JavaScript libraries.
 
-Dopo le prime fasi lo confronto con nuxt-starter su:
+## When it is worth continuing
 
-- tempo per creare un sito nuovo;
-- codice da mantenere, JavaScript compreso;
-- tempi di risposta con e senza cache;
-- numero di chiamate a Sanity e a Netlify;
-- quanto si rompe aggiornando il compilatore.
+After the first phases I compare it with nuxt-starter on:
 
-Se Blood non porta un vantaggio concreto, il progetto resta un esperimento e i siti dei clienti restano su Nuxt.
+- time to create a new site;
+- code to maintain, JavaScript included;
+- response times with and without cache;
+- number of calls to Sanity and to the provider;
+- how much breaks when the compiler is upgraded.
+
+If Blood brings no concrete advantage, this stays an experiment and client sites stay on Nuxt.
