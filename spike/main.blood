@@ -1,0 +1,27 @@
+namespace spike
+
+@derive(std.Json)
+struct Input { title: str }
+
+fn page(title: str) -> str fails { html.Error } {
+    let doc = html.strict"<h1>$title</h1>"?
+    doc.as_str().clone()
+}
+
+/// JSON in, HTML out. Returns the number of bytes needed, 0 on invalid input.
+@export("render")
+pub fn render(input: [u8], mut out: [u8]) -> u32 {
+    let data = std.json.decode_bytes<Input>(input) ?? Input { title: "" }
+    let result = page(data.title) ?? ""
+    let n: u64 = result.len()
+    if out.len() >= n {
+        for i in 0..n {
+            out[i] = result.byte(i)
+        }
+    }
+    n.to_u32()
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, html.Error } {
+    std.sys.Stdio.write_out(page("Hello from Blood")?)?
+}

@@ -1,0 +1,8 @@
+/// Phase 0 feasibility spike: render HTML from JSON inside a WebAssembly module.
+Package {
+    name: "spike"
+    entry: "spike.main"
+    toolchain: "0.0.30"
+    deps: [Dep { name: "html", source: .Blood }]
+    ffi: Ffi { symbols: ["render"] }
+}
