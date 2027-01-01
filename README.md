@@ -2,7 +2,7 @@
 
 A template for generating websites with a frontend written in [Blood](https://github.com/anomalyco/blood) and content managed in [Sanity](https://www.sanity.io/). It deploys to Netlify by default and is designed to work with other providers.
 
-> **Status: experimental.** This repository only contains this document so far. The architecture below is a hypothesis to be verified. Roadmap and progress are tracked in [issue #1](https://github.com/LucaArgentieri/blood-sanity-starter/issues/1).
+> **Status: experimental.** Only a feasibility spike exists so far (`spike/`). The architecture below is still to be verified on a provider. Roadmap and progress are tracked in [issue #1](https://github.com/LucaArgentieri/blood-sanity-starter/issues/1).
 
 ## Why
 
@@ -93,12 +93,21 @@ git clone https://github.com/display-design-studio/sanity-starter.git studio
 rm -rf studio/.git
 ```
 
+## Verified so far
+
+With Blood 0.0.30 on GitHub Actions (Ubuntu 24.04), see `spike/`:
+
+- the compiler installs, checks and runs a program using the `html` package;
+- it builds a WebAssembly module of about 107 KB with no imports;
+- Node calls it with JSON in and HTML out, with escaping applied;
+- zero-width characters like those used by stega survive the round trip.
+
 ## Known risks
 
 - Blood is "early pre-alpha": no compatibility guarantees before 1.0. The compiler version must be pinned.
 - The compiler is available for macOS 15+ on Apple Silicon and Linux (x86-64, arm64). Windows is experimental.
 - Not verified: installing Blood in a provider's build environment. The alternative is building in GitHub Actions.
-- Not verified: running a Blood WASM module in each provider's functions (size, cold start, data passing).
+- Not verified: running a Blood WASM module in each provider's functions (size, cold start).
 - Many Nuxt modules have no ready-made equivalent: they have to be written and maintained.
 
 "Zero dependencies" is not a goal: Sanity Studio is a React project, and the adapters and visual editing use JavaScript libraries.
