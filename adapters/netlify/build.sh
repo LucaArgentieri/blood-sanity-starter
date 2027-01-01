@@ -18,6 +18,19 @@ for tool in clang wasm-ld; do
 done
 export PATH="$TOOLS:$PATH"
 
+# Netlify's image has no clang and the build has no root access: install
+# clang and wasm-ld from conda-forge into the build directory.
+if ! command -v clang >/dev/null 2>&1 || ! command -v wasm-ld >/dev/null 2>&1; then
+  if [ "$(uname -m)" != "x86_64" ]; then
+    echo "error: clang and wasm-ld are required on $(uname -m)" >&2
+    exit 1
+  fi
+  curl -fsSL https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xj -C "$TOOLS" bin/micromamba
+  MAMBA_ROOT_PREFIX="$PWD/build/mamba" "$TOOLS/bin/micromamba" create -y -q \
+    -p "$PWD/build/llvm" --override-channels -c conda-forge clang=18 lld=18
+  export PATH="$PWD/build/llvm/bin:$PATH"
+fi
+
 # Printed so a failing provider build shows what is available.
 uname -m
 ldd --version | head -n 1

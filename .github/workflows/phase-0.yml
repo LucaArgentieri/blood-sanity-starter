@@ -44,3 +44,16 @@ jobs:
             console.log(response.status, response.headers.get('server-timing'), body)
             if (body !== '<h1>Hello from Blood</h1>') process.exit(1)
           "
+
+  # Same build on an image without clang and wasm-ld, like Netlify's.
+  clean-image:
+    runs-on: ubuntu-24.04
+    container: buildpack-deps:noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the Netlify build
+        run: |
+          ! command -v clang
+          sh adapters/netlify/build.sh
+          test -s build/spike.wasm
