@@ -5,7 +5,7 @@ struct Input { title: str }
 
 fn page(title: str) -> str fails { html.Error } {
     let doc = html.strict"<h1>$title</h1>"?
-    doc.as_str().clone()
+    html.Html.into_str(move doc)
 }
 
 /// JSON in, HTML out. Returns the number of bytes needed, 0 on invalid input.
