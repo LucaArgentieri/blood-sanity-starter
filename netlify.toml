@@ -1,6 +1,8 @@
 [build]
   command = "sh adapters/netlify/build.sh"
   publish = "dist"
+  # Exit 0 skips the deploy: only changes to the site are worth a production deploy.
+  ignore = '[ "$CACHED_COMMIT_REF" != "$COMMIT_REF" ] && git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- netlify.toml adapters spike web'
 
 [functions]
   directory = "adapters/netlify/functions"

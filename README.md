@@ -61,6 +61,16 @@ An adapter is responsible for:
 
 Netlify is the default and the first adapter. Vercel and Cloudflare come next, selected with an environment variable, similar to `NUXT_CACHE_PROVIDER` in nuxt-starter. A provider counts as supported only once it has been verified on a real deployment.
 
+## Keeping costs low
+
+Hosting cost is a design constraint. On Netlify's credit-based plans, production deploys, function compute, bandwidth and web requests all consume credits.
+
+- Pages are cached on the CDN for a long time, so the function runs only on a cache miss.
+- Publishing in Sanity purges cache tags. It does not trigger a new deploy.
+- Static assets never go through a function, and images come from the Sanity CDN.
+- Commits that do not change the site do not deploy.
+- Development happens on branches; only `main` deploys to production.
+
 ## Visual editing
 
 It needs three pieces:
