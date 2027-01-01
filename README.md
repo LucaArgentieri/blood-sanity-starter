@@ -112,12 +112,17 @@ With Blood 0.0.30 on GitHub Actions (Ubuntu 24.04), see `spike/`:
 - Node calls it with JSON in and HTML out, with escaping applied;
 - zero-width characters like those used by stega survive the round trip.
 
+On Netlify:
+
+- the build compiles Blood, after installing `clang` and `wasm-ld` without root (the build image has no `clang`);
+- a Netlify Function runs the WebAssembly module.
+
 ## Known risks
 
 - Blood is "early pre-alpha": no compatibility guarantees before 1.0. The compiler version must be pinned.
 - The compiler is available for macOS 15+ on Apple Silicon and Linux (x86-64, arm64). Windows is experimental.
-- Not verified: installing Blood in a provider's build environment. The alternative is building in GitHub Actions.
-- Not verified: running a Blood WASM module in each provider's functions (size, cold start).
+- The Netlify build downloads `clang` and `wasm-ld` from conda-forge, one more external dependency. Other providers' build environments are not verified; the alternative is building in GitHub Actions.
+- Not measured yet: cold start on Netlify. Not verified: other providers' functions.
 - Many Nuxt modules have no ready-made equivalent: they have to be written and maintained.
 
 "Zero dependencies" is not a goal: Sanity Studio is a React project, and the adapters and visual editing use JavaScript libraries.
