@@ -1,0 +1,19 @@
+namespace web
+
+test "the home page is cacheable and tagged" {
+    let response = route(Request { path: "/", preview: false })
+    assert response.status == 200
+    assert response.cache == "public"
+    assert response.tags == ["collection:home"]
+    assert response.body.contains("<h1>Blood Sanity Starter</h1>")
+}
+
+test "preview responses are never cached" {
+    assert route(Request { path: "/", preview: true }).cache == "no-store"
+}
+
+test "unknown paths are an uncached 404" {
+    let response = route(Request { path: "/missing", preview: false })
+    assert response.status == 404
+    assert response.cache == "no-store"
+}

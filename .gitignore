@@ -1,4 +1,8 @@
 build/
 dist/
 .netlify/
-spike/package.lock
+web/package.lock
+node_modules/
+.env
+.env.*
+!.env.example

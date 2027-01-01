@@ -1,0 +1,37 @@
+namespace web
+
+pub fn route(request: Request) -> Response {
+    if request.path == "/" {
+        return reply(200, "Blood Sanity Starter", request.preview, ["collection:home"])
+    }
+    reply(404, "Not found", true, [])
+}
+
+fn reply(status: u16, title: str, private: bool, move tags: Vec<str>) -> Response {
+    Response {
+        status: status
+        content_type: "text/html; charset=utf-8"
+        body: page(title) ?? ""
+        cache: if private { "no-store" } else { "public" }
+        tags: move tags
+    }
+}
+
+fn page(title: str) -> str fails { html.Error } {
+    let document = html.strict"""
+        <!DOCTYPE html>
+        <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>$title</title>
+          </head>
+          <body><h1>$title</h1></body>
+        </html>
+        """?
+    html.Html.into_str(move document)
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(route(Request { path: "/", preview: false }).body)?
+}

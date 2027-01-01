@@ -1,0 +1,33 @@
+namespace web
+
+/// What an adapter sends to Blood.
+@derive(std.Json)
+pub struct Request {
+    path: str
+    preview: bool
+}
+
+/// What Blood returns. `cache` is "public" or "no-store"; each adapter
+/// turns it, and `tags`, into its provider's headers.
+@derive(std.Json)
+pub struct Response {
+    status: u16
+    content_type: str
+    body: str
+    cache: str
+    tags: Vec<str>
+}
+
+/// JSON in, JSON out. Returns the number of bytes needed, 0 on invalid input.
+@export("handle")
+pub fn handle(input: [u8], mut out: [u8]) -> u32 {
+    let .Ok(request) = try std.json.decode_bytes<Request>(input) else { return 0u32 }
+    let result = std.json.encode(route(request))
+    let n: u64 = result.len()
+    if out.len() >= n {
+        for i in 0..n {
+            out[i] = result.byte(i)
+        }
+    }
+    n.to_u32()
+}

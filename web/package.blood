@@ -1,0 +1,8 @@
+/// The website: routing and templates, independent of the hosting provider.
+Package {
+    name: "web"
+    entry: "web.main"
+    toolchain: "0.0.30"
+    deps: [Dep { name: "html", source: .Blood }]
+    ffi: Ffi { symbols: ["handle"] }
+}

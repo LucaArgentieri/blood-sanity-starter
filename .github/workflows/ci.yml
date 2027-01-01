@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the toolchain and build
+        run: |
+          command -v wasm-ld || { sudo apt-get update && sudo apt-get install -y lld; }
+          sh adapters/netlify/build.sh
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Test the site
+        working-directory: web
+        run: |
+          blood check
+          blood test
+      - name: Test the Netlify adapter
+        run: node --test test/adapter.test.mjs
+      - name: Test the development server
+        run: |
+          node scripts/dev.mjs &
+          curl --fail --silent --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/
+          kill $!
+      - name: Test the Studio script
+        run: |
+          sh scripts/add-studio.sh
+          test -f studio/sanity.config.ts && test ! -e studio/.git
+
+  # Same build on an image without clang and wasm-ld, like Netlify's.
+  clean-image:
+    runs-on: ubuntu-24.04
+    container: buildpack-deps:noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the Netlify build
+        run: |
+          ! command -v clang
+          sh adapters/netlify/build.sh
+          test -s build/site.wasm
