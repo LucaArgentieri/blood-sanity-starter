@@ -4,7 +4,23 @@ set -eu
 
 BLOOD_VERSION=0.0.30
 
-# Printed so a failing provider build shows which tools are missing.
+# Some images only ship versioned tool names (clang-18, wasm-ld-18).
+TOOLS="$PWD/build/tools"
+mkdir -p "$TOOLS"
+for tool in clang wasm-ld; do
+  command -v "$tool" >/dev/null 2>&1 && continue
+  for version in 20 19 18 17 16; do
+    if found=$(command -v "$tool-$version"); then
+      ln -sf "$found" "$TOOLS/$tool"
+      break
+    fi
+  done
+done
+export PATH="$TOOLS:$PATH"
+
+# Printed so a failing provider build shows what is available.
+uname -m
+ldd --version | head -n 1
 clang --version || echo "clang: not found"
 wasm-ld --version || echo "wasm-ld: not found"
 
