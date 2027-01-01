@@ -126,7 +126,7 @@ For now the adapters send `no-store` for every response; `cache` and `tags` are 
 With Blood 0.0.30 on GitHub Actions (Ubuntu 24.04):
 
 - the compiler installs, and checks and tests a package using `html`;
-- it builds a WebAssembly module of with no imports (about 107 KB in the first spike);
+- it builds a WebAssembly module with no imports (about 107 KB in the first spike);
 - Node calls it with JSON in and HTML out, with escaping applied;
 - zero-width characters like those used by stega survive the round trip.
 
