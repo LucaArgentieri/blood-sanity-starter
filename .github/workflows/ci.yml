@@ -27,8 +27,8 @@ jobs:
         run: node --test test/adapter.test.mjs
       - name: Test the development server
         run: |
-          node scripts/dev.mjs &
-          curl --fail --silent --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/
+          node --import ./test/stub-sanity.mjs scripts/dev.mjs &
+          curl --fail --silent --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/ | grep '<h1>Home</h1>'
           kill $!
       - name: Test the Studio script
         run: |
