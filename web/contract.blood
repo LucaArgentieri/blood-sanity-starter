@@ -1,10 +1,42 @@
 namespace web
 
-/// What an adapter sends to Blood.
+/// A navigation link. `href` is already localized and ready to use.
+@derive(std.Json)
+pub struct Link {
+    label: str
+    href: str
+}
+
+/// Content shared by every page.
+@derive(std.Json)
+pub struct Site {
+    logo_url: str
+    header_nav: Vec<Link>
+    footer_nav: Vec<Link>
+    company_info: str
+}
+
+/// The document behind the requested path, with localized fields already
+/// flattened to plain text.
+@derive(std.Json)
+pub struct Document {
+    id: str
+    title: str
+    description: str
+    paragraphs: Vec<str>
+}
+
+/// What an adapter sends to Blood. The adapter fetches the content, Blood
+/// decides what to render. `path` has no locale prefix; `found` is false when
+/// no document matches it.
 @derive(std.Json)
 pub struct Request {
     path: str
     preview: bool
+    locale: str
+    site: Site
+    found: bool
+    document: Document
 }
 
 /// What Blood returns. `cache` is "public" or "no-store"; each adapter

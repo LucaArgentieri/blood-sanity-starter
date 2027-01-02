@@ -1,19 +1,37 @@
 namespace web
 
-test "the home page is cacheable and tagged" {
-    let response = route(Request { path: "/", preview: false })
+fn sample(found: bool, preview: bool) -> Request {
+    let header_nav: Vec<Link> = [Link { label: "Hello <World>", href: "/hello-world" }]
+    let site = Site { logo_url: "", header_nav: move header_nav, footer_nav: [], company_info: "Acme & Co" }
+    let paragraphs: Vec<str> = ["First", "Second"]
+    let document = Document { id: "page-1", title: "Hello", description: "About", paragraphs: move paragraphs }
+    Request { path: "/hello", preview: preview, locale: "en", site: move site, found: found, document: move document }
+}
+
+test "a found page is cacheable and tagged" {
+    let response = route(sample(true, false))
     assert response.status == 200
     assert response.cache == "public"
-    assert response.tags == ["collection:home"]
-    assert response.body.contains("<h1>Blood Sanity Starter</h1>")
+    assert response.tags == ["site", "document:page-1"]
+    assert response.body.contains("<h1>Hello</h1>")
+    assert response.body.contains("<p>First</p>")
+    assert response.body.contains("<p>Second</p>")
+}
+
+test "content is escaped" {
+    let response = route(sample(true, false))
+    assert response.body.contains("Hello &lt;World&gt;")
+    assert response.body.contains("Acme &amp; Co")
+    assert response.body.contains("href=\"/hello-world\"")
 }
 
 test "preview responses are never cached" {
-    assert route(Request { path: "/", preview: true }).cache == "no-store"
+    assert route(sample(true, true)).cache == "no-store"
 }
 
-test "unknown paths are an uncached 404" {
-    let response = route(Request { path: "/missing", preview: false })
+test "a missing document is an uncached 404" {
+    let response = route(sample(false, false))
     assert response.status == 404
     assert response.cache == "no-store"
+    assert response.tags.is_empty()
 }

@@ -1,37 +1,90 @@
 namespace web
 
 pub fn route(request: Request) -> Response {
-    if request.path == "/" {
-        return reply(200, "Blood Sanity Starter", request.preview, ["collection:home"])
+    if !request.found {
+        let empty = Document { id: "", title: "Not found", description: "", paragraphs: [] }
+        return reply(404, request, empty, true)
     }
-    reply(404, "Not found", true, [])
+    reply(200, request, request.document, request.preview)
 }
 
-fn reply(status: u16, title: str, private: bool, move tags: Vec<str>) -> Response {
+fn reply(status: u16, request: Request, document: Document, private: bool) -> Response {
+    let tags: Vec<str> = []
+    if !document.id.is_empty() {
+        tags.push("site")
+        tags.push("document:${document.id}")
+    }
     Response {
         status: status
         content_type: "text/html; charset=utf-8"
-        body: page(title) ?? ""
+        body: page(request, document) ?? ""
         cache: if private { "no-store" } else { "public" }
         tags: move tags
     }
 }
 
-fn page(title: str) -> str fails { html.Error } {
-    let document = html.strict"""
-        <!DOCTYPE html>
-        <html lang="en">
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>$title</title>
-          </head>
-          <body><h1>$title</h1></body>
-        </html>
-        """?
-    html.Html.into_str(move document)
+fn page(request: Request, document: Document) -> str fails { html.Error } {
+    let b = html.Buffer.new()
+    let title = if document.title.is_empty() { "Blood Sanity Starter" } else { document.title }
+
+    b.doctype()
+    b.open("html", [("lang", request.locale.clone())])
+    b.open("head", [])
+    b.void_element("meta", [("charset", "utf-8")])
+    b.void_element("meta", [("name", "viewport"), ("content", "width=device-width, initial-scale=1")])
+    b.element("title", [], title.clone())
+    if !document.description.is_empty() {
+        b.void_element("meta", [("name", "description"), ("content", document.description.clone())])
+    }
+    b.close("head")
+
+    b.open("body", [])
+    site_header(mut b, request.site)
+    b.open("main", [])
+    b.element("h1", [], title.clone())
+    for paragraph in document.paragraphs {
+        b.element("p", [], paragraph.clone())
+    }
+    b.close("main")
+    site_footer(mut b, request.site)
+    b.close("body")
+    b.close("html")
+
+    html.Html.into_str(b.finish_strict()?)
+}
+
+fn site_header(mut b: html.Buffer, site: Site) {
+    b.open("header", [])
+    if !site.logo_url.is_empty() {
+        b.void_element("img", [("src", site.logo_url.clone()), ("alt", ""), ("height", "40")])
+    }
+    links(mut b, site.header_nav)
+    b.close("header")
+}
+
+fn site_footer(mut b: html.Buffer, site: Site) {
+    b.open("footer", [])
+    links(mut b, site.footer_nav)
+    if !site.company_info.is_empty() {
+        b.element("p", [], site.company_info.clone())
+    }
+    b.close("footer")
+}
+
+fn links(mut b: html.Buffer, items: Vec<Link>) {
+    if items.is_empty() {
+        return
+    }
+    b.open("nav", [])
+    for item in items {
+        b.element("a", [("href", item.href.clone())], item.label.clone())
+    }
+    b.close("nav")
 }
 
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    std.sys.Stdio.write_out(route(Request { path: "/", preview: false }).body)?
+    let site = Site { logo_url: "", header_nav: [], footer_nav: [], company_info: "" }
+    let document = Document { id: "home", title: "Blood Sanity Starter", description: "", paragraphs: [] }
+    let request = Request { path: "/", preview: false, locale: "en", site: site, found: true, document: document }
+    std.sys.Stdio.write_out(route(request).body)?
 }

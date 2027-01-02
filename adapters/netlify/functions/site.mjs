@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadSite } from '../../shared/blood.mjs'
+import { loadRequest } from '../../shared/sanity.mjs'
 
 const started = performance.now()
 const handle = loadSite(readFileSync(join(process.cwd(), 'build/site.wasm')))
@@ -9,7 +10,15 @@ const loadMs = performance.now() - started
 
 export default async (request) => {
   const before = performance.now()
-  const result = handle({ path: new URL(request.url).pathname, preview: false })
+  let result
+  try {
+    const path = new URL(request.url).pathname
+    result = handle(await loadRequest(path, { preview: false }))
+  }
+  catch (error) {
+    console.error(error)
+    return new Response('Bad gateway', { status: 502, headers: { 'cache-control': 'no-store' } })
+  }
 
   return new Response(result.body, {
     status: result.status,

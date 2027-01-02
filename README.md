@@ -2,7 +2,7 @@
 
 A template for generating websites with a frontend written in [Blood](https://github.com/anomalyco/blood) and content managed in [Sanity](https://www.sanity.io/). It deploys to Netlify by default and is designed to work with other providers.
 
-> **Status: experimental.** The skeleton works: a Blood site with placeholder pages, running on Netlify functions. Sanity content, caching and preview are not implemented yet. Roadmap and progress are tracked in [issue #1](https://github.com/LucaArgentieri/blood-sanity-starter/issues/1).
+> **Status: experimental.** The site renders real Sanity content (home, pages, header, footer, `en`/`it`) on Netlify functions. Caching, preview and rich text are not implemented yet. Roadmap and progress are tracked in [issue #1](https://github.com/LucaArgentieri/blood-sanity-starter/issues/1).
 
 ## Why
 
@@ -100,6 +100,8 @@ studio/               Sanity Studio, added per project
 
 Needs [Blood](https://blood-lang.org) 0.0.30, `clang`, `wasm-ld` and Node.
 
+Copy `.env.example` to `.env` and set `SANITY_STUDIO_ID` and `SANITY_STUDIO_DATASET`. The dataset must be public for now. On Netlify, set the same two variables in the site settings.
+
 ```bash
 node scripts/dev.mjs      # build and serve on http://localhost:3000
 sh scripts/add-studio.sh  # add the Studio from sanity-starter
@@ -109,15 +111,17 @@ The Studio is copied without its git history, so the original repository is neve
 
 ## Provider contract
 
-Blood exports one function: JSON in, JSON out (`web/contract.blood`).
+Blood exports one function: JSON in, JSON out (`web/contract.blood`). The adapter fetches the content from Sanity (`adapters/shared/sanity.mjs`) and flattens localized fields; Blood only routes and renders.
 
 | Request | Response |
 |---|---|
-| `path` | `status` |
+| `path`, without the locale prefix | `status` |
 | `preview` | `content_type` |
-| | `body` |
+| `locale` | `body` |
+| `site`: logo, header and footer links, company info | |
+| `found`, `document`: id, title, description, paragraphs | |
 | | `cache`: `public` or `no-store` |
-| | `tags`: cache tags, for example `collection:home` |
+| | `tags`: cache tags, for example `document:<id>` |
 
 For now the adapters send `no-store` for every response; `cache` and `tags` are mapped to provider headers together with the purge webhook.
 
